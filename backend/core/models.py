@@ -85,6 +85,7 @@ class Receta(models.Model):
 class Pedido(models.Model):
     id_pedido = models.BigAutoField(primary_key=True)
     fecha_hora_pedido = models.DateTimeField(default=timezone.now, db_index=True)
+    fecha_fin_preparacion = models.DateTimeField(null=True, blank=True, editable=False)
     nombre_cliente_pedido = models.CharField(max_length=40)
     telefono_cliente_pedido = models.CharField(max_length=15, validators=[telefono_validator])
     estado_pedido = models.CharField(max_length=20, choices=[(x,x) for x in ['En curso','Listo','Entregado','Cancelado']], default='En curso')

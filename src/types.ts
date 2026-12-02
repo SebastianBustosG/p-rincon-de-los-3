@@ -47,6 +47,7 @@ export interface Pedido {
   id_pedido: number;
   codigo_pedido: string;
   fecha_hora_pedido: string;
+  fecha_fin_preparacion?: string | null;
   nombre_cliente_pedido: string;
   telefono_cliente_pedido: string;
   tipo_entrega: TipoEntrega;

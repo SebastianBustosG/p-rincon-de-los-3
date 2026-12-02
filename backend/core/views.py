@@ -8,6 +8,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import transaction, IntegrityError, OperationalError
 from django.http import JsonResponse
+from django.utils import timezone
 from django.middleware.csrf import get_token
 from django.views.decorators.csrf import ensure_csrf_cookie
 from .models import normalizar_usuario, Usuario, Colacion, Insumo, Receta, Pedido, DetallePedido
@@ -30,6 +31,7 @@ def account(user):
 def order_json(order, admin=False):
     result = {field: getattr(order, field) for field in ['id_pedido','nombre_cliente_pedido','telefono_cliente_pedido','estado_pedido','metodo_pago_pedido','total_pedido','observaciones_pedido','tipo_entrega','direccion_entrega','monto_paga_con']}
     result.update(codigo_pedido=f'#PED-{order.pk}', fecha_hora_pedido=order.fecha_hora_pedido.isoformat(), cliente_id=str(order.cliente_id) if order.cliente_id else None)
+    result['fecha_fin_preparacion'] = order.fecha_fin_preparacion.isoformat() if order.fecha_fin_preparacion else None
     result['detalles'] = []
     for item in order.detalles.all():
         detail = {field: getattr(item, field) for field in ['id_detalle_pedido','nombre_colacion','cantidad_detalle_pedido','subtotal_detalle_pedido']}
@@ -241,12 +243,18 @@ def handle(request, route, data):
                     supply.full_clean()
                     supply.save(update_fields=['stock_actual_insumo'])
                 order.insumos_repuestos = True
+            if order.estado_pedido == 'En curso' and order.fecha_fin_preparacion is None:
+                order.fecha_fin_preparacion = timezone.now()
             order.estado_pedido = 'Cancelado'
-            order.save(update_fields=['estado_pedido', 'insumos_repuestos'])
+            order.save(update_fields=['estado_pedido', 'insumos_repuestos', 'fecha_fin_preparacion'])
             return {'ok': True, 'insumos_repuestos': order.insumos_repuestos}
         if status == 'Entregado' and order.estado_pedido not in ['Listo','Entregado']: raise ApiError('Primero marca el pedido como listo.', 409)
+        if status == 'En curso':
+            order.fecha_fin_preparacion = None
+        elif status == 'Listo' and order.estado_pedido == 'En curso' and order.fecha_fin_preparacion is None:
+            order.fecha_fin_preparacion = timezone.now()
         order.estado_pedido = status
-        order.save(update_fields=['estado_pedido'])
+        order.save(update_fields=['estado_pedido', 'fecha_fin_preparacion'])
         return {'ok': True}
     if category == 'supplies' and action == 'stock':
         supply = Insumo.objects.filter(pk=identifier).first()
