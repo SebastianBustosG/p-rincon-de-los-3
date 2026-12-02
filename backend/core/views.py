@@ -15,6 +15,18 @@ from .forms import ProfileForm, OrderForm
 
 class ApiError(Exception):
     def __init__(self, message, status=400): self.message, self.status = message, status
+def decimal_input(value):
+    # JSON puede traer números float o texto. Pasar primero por str evita
+    # introducir la aproximación binaria del float en DecimalField.
+    if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+        raise ApiError('Ingresa un valor decimal válido.')
+    try:
+        result = Decimal(str(value).strip().replace(',', '.'))
+        if not result.is_finite(): raise ValueError()
+    except (InvalidOperation, ValueError):
+        raise ApiError('Ingresa un valor decimal válido, sin separadores de miles.')
+    return result
+
 def require_user(request):
     if not request.user.is_authenticated: raise ApiError('Debes iniciar sesión.', 401)
 def require_admin(request):
@@ -207,7 +219,7 @@ def handle(request, route, data):
             supply_id = item['insumo_id']
             if supply_id in seen: raise ApiError('No repitas un insumo en la misma receta.')
             seen.add(supply_id)
-            row = Receta(colacion=dish, insumo_id=supply_id, nombre_receta=dish.nombre_colacion, cantidad_necesaria_receta=item.get('cantidad'))
+            row = Receta(colacion=dish, insumo_id=supply_id, nombre_receta=dish.nombre_colacion, cantidad_necesaria_receta=decimal_input(item.get('cantidad')))
             row.full_clean(validate_unique=False, validate_constraints=False)
             rows.append(row)
         dish.recetas.all().delete()
