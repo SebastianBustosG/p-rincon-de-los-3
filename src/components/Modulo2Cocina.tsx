@@ -1,3 +1,4 @@
+import { calcularMinutosPreparacion } from '../orderTiming';
 import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { Pedido, EstadoPedido } from '../types';
@@ -58,11 +59,6 @@ export const Modulo2Cocina: React.FC = () => {
         platosEnCurso[d.nombre_colacion] = (platosEnCurso[d.nombre_colacion] || 0) + d.cantidad_detalle_pedido;
       });
     });
-
-  const getMinutosTranscurridos = (fechaIso: string) => {
-    const diffMs = ahora - new Date(fechaIso).getTime();
-    return Math.floor(diffMs / (1000 * 60));
-  };
 
   const getEstadoBadgeClass = (estado: EstadoPedido) => {
     switch (estado) {
@@ -161,8 +157,8 @@ export const Modulo2Cocina: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
           {pedidosFiltrados.map(pedido => {
-            const minutos = getMinutosTranscurridos(pedido.fecha_hora_pedido);
-            const esUrgente = minutos >= 20 && pedido.estado_pedido === 'En curso';
+            const minutos = calcularMinutosPreparacion(pedido, ahora);
+            const esUrgente = (minutos ?? 0) >= 20 && pedido.estado_pedido === 'En curso';
             const tieneObservaciones = pedido.observaciones_pedido && !pedido.observaciones_pedido.toLowerCase().includes('sin observaciones');
 
             return (
@@ -196,7 +192,7 @@ export const Modulo2Cocina: React.FC = () => {
                     </span>
                   </div>
 
-                  {/* Minutero en vivo */}
+                  {/* Duración de preparación; queda fija al marcar Listo. */}
                   <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold font-mono ${
                     esUrgente 
                       ? 'bg-rose-600 text-white animate-bounce' 
@@ -205,7 +201,7 @@ export const Modulo2Cocina: React.FC = () => {
                       : 'bg-stone-200 text-stone-700'
                   }`}>
                     <Timer className="w-3.5 h-3.5" />
-                    <span>{minutos} min</span>
+                    <span title={minutos === null ? 'Este pedido antiguo no tiene registrada la hora de finalización.' : undefined}>{minutos === null ? 'Sin registro' : `${minutos} min`}</span>
                   </div>
                 </div>
 
