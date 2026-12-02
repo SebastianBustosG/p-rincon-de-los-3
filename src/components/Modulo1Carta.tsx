@@ -44,12 +44,13 @@ export const Modulo1Carta: React.FC = () => {
   
   // Checkout form state
   const [nombre, setNombre] = useState('');
-  const [telefono, setTelefono] = useState('');
+  const [telefono, setTelefono] = useState('56');
   const [tipoEntrega, setTipoEntrega] = useState<TipoEntrega>('Retiro en Local');
   const [direccion, setDireccion] = useState('');
   useEffect(() => {
     setNombre(account?.role === 'cliente' ? account.username : '');
-    setTelefono(account?.role === 'cliente' ? account.telefono : '');
+    const telefonoCliente = account?.role === 'cliente' ? account.telefono : '';
+    setTelefono(telefonoCliente.startsWith('56') ? telefonoCliente : `56${telefonoCliente}`);
     setDireccion(account?.role === 'cliente' ? account.direccion : '');
   }, [account?.id, account?.username, account?.telefono, account?.direccion]);
   const [metodoPago, setMetodoPago] = useState<MetodoPago>('Transferencia');
@@ -507,26 +508,39 @@ export const Modulo1Carta: React.FC = () => {
                 <label htmlFor="pedido-telefono" className="block text-xs font-medium text-stone-700 mb-1">
                   Teléfono / WhatsApp *
                 </label>
-                <div className="relative">
-                  <Phone className="w-4 h-4 text-stone-400 absolute left-3 top-2.5" />
+                <div className="flex items-center gap-2 rounded-lg border border-stone-200 bg-stone-50 px-3 focus-within:border-amber-600 focus-within:ring-2 focus-within:ring-amber-500/20">
+                  <Phone className="w-4 h-4 shrink-0 text-stone-400" />
+                  <span aria-hidden="true" className="shrink-0 border-r border-stone-300 pr-2 font-mono text-xs font-semibold text-stone-700">56</span>
                   <input
                     type="tel"
                     required
-                    value={telefono}
-                    onChange={e => { setTelefono(e.target.value); setContactTouched(prev => ({ ...prev, telefono: true })); }}
+                    value={telefono.slice(2)}
+                    onChange={e => {
+                      setTelefono(`56${e.target.value.replace(/[^0-9]/g, '')}`);
+                      setContactTouched(prev => ({ ...prev, telefono: false }));
+                    }}
                     onBlur={() => setContactTouched(prev => ({ ...prev, telefono: true }))}
+                    onPaste={e => {
+                      const numero = e.clipboardData.getData('text').replace(/[^0-9]/g, '');
+                      if (numero.length === 11 && numero.startsWith('56')) {
+                        e.preventDefault();
+                        setTelefono(numero);
+                        setContactTouched(prev => ({ ...prev, telefono: false }));
+                      }
+                    }}
                     id="pedido-telefono"
-                    maxLength={11}
+                    maxLength={9}
                     inputMode="numeric"
-                    pattern="^56[0-9]{9}$"
-                    autoComplete="tel"
+                    pattern="[0-9]{9}"
+                    autoComplete="tel-national"
                     aria-invalid={telefonoError}
-                    aria-describedby={telefonoError ? 'pedido-telefono-error' : undefined}
-                    placeholder="Ej. 56912345678"
-                    className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-600"
+                    aria-describedby={telefonoError ? 'pedido-telefono-error' : 'pedido-telefono-ayuda'}
+                    placeholder="912345678"
+                    className="min-w-0 flex-1 bg-transparent py-2 text-xs outline-none sm:text-sm"
                   />
                 </div>
-                {telefonoError && <p id="pedido-telefono-error" role="alert" className="mt-1 text-xs text-red-700">{TELEFONO_ERROR}</p>}
+                <p id="pedido-telefono-ayuda" className="mt-1 text-xs text-stone-500">Prefijo 56 fijo. Ingresa los 9 dígitos restantes.</p>
+                {telefonoError && <p id="pedido-telefono-error" role="alert" className="mt-1 text-xs text-red-700">Ingresa los 9 dígitos del teléfono, además del prefijo 56.</p>}
               </div>
 
               {/* Tipo de Entrega */}
