@@ -15,6 +15,18 @@ from .forms import ProfileForm, OrderForm
 
 class ApiError(Exception):
     def __init__(self, message, status=400): self.message, self.status = message, status
+def decimal_input(value):
+    # JSON puede traer números float o texto. Pasar primero por str evita
+    # introducir la aproximación binaria del float en DecimalField.
+    if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+        raise ApiError('Ingresa un valor decimal válido.')
+    try:
+        result = Decimal(str(value).strip().replace(',', '.'))
+        if not result.is_finite(): raise ValueError()
+    except (InvalidOperation, ValueError):
+        raise ApiError('Ingresa un valor decimal válido, sin separadores de miles.')
+    return result
+
 def require_user(request):
     if not request.user.is_authenticated: raise ApiError('Debes iniciar sesión.', 401)
 def require_admin(request):
@@ -177,7 +189,8 @@ def handle(request, route, data):
         if supply is None: raise ApiError('Insumo no encontrado.', 404)
         for field in ['nombre_insumo', 'unidad_medida_insumo', 'stock_actual_insumo', 'stock_minimo_insumo', 'costo_unitario']:
             if field not in data: raise ApiError('Completa todos los campos del insumo.')
-            setattr(supply, field, data[field])
+            value = decimal_input(data[field]) if field in ['stock_actual_insumo', 'stock_minimo_insumo', 'costo_unitario'] else data[field]
+            setattr(supply, field, value)
         supply.full_clean()
         supply.save()
         return {'ok': True, 'id_insumo': supply.pk}
