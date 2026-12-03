@@ -1,7 +1,6 @@
 import { useRef } from 'react';
 
-// Puede configurarse sin cambiar el componente al disponer del contacto definitivo.
-const telefonoWhatsApp = (import.meta.env.VITE_WHATSAPP_NUMBER || '56912345678').replace(/[^0-9]/g, '');
+import { TELEFONO_WHATSAPP } from '../whatsapp';
 
 export function FooterInstitucional() {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -12,8 +11,8 @@ export function FooterInstitucional() {
         <div>
           <p className="font-serif font-bold text-stone-800">El rincón de los 3 — Colaciones Caseras, Talca</p>
           <p className="mt-1">Lunes a Sábado 11:30 a 15:30 hrs</p>
-          <a className="mt-1 inline-block text-orange-800 underline underline-offset-4" href={`https://wa.me/${telefonoWhatsApp}`} target="_blank" rel="noopener noreferrer">
-            Contacto WhatsApp: {telefonoWhatsApp}
+          <a className="mt-1 inline-block text-orange-800 underline underline-offset-4" href={`https://wa.me/${TELEFONO_WHATSAPP}`} target="_blank" rel="noopener noreferrer">
+            Contacto WhatsApp: {TELEFONO_WHATSAPP}
           </a>
         </div>
         <div className="space-y-2">
