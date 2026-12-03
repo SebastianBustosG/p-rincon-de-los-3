@@ -1,3 +1,4 @@
+import { TELEFONO_WHATSAPP, crearEnlacesWhatsApp } from '../whatsapp';
 import { nombreCompletoValido, NOMBRE_COMPLETO_ERROR, telefonoChilenoValido, TELEFONO_ERROR } from '../validation';
 import { useAuth } from '../context/AuthContext';
 import React, { useState, useEffect } from 'react';
@@ -79,9 +80,8 @@ export const Modulo1Carta: React.FC = () => {
   // UI state for order confirmation modal
   const [pedidoExitoso, setPedidoExitoso] = useState<any | null>(null);
   const [mostrarModalWhatsApp, setMostrarModalWhatsApp] = useState(false);
-  const [whatsAppPendiente, setWhatsAppPendiente] = useState('');
+  const [whatsAppPendiente, setWhatsAppPendiente] = useState<ReturnType<typeof crearEnlacesWhatsApp> | null>(null);
   const [guardandoPedido, setGuardandoPedido] = useState(false);
-  const [telefonoNegocio, setTelefonoNegocio] = useState('56912345678'); // Teléfono ficticio para WhatsApp de "El rincón de los 3"
 
   const categorias = ['todas', 'Especial del Día', 'Plato Tradicional'];
 
@@ -143,13 +143,17 @@ export const Modulo1Carta: React.FC = () => {
     setGuardandoPedido(false);
     if (!nuevoPedido) { whatsappWindow?.close(); setMostrarModalWhatsApp(false); return; }
     const textoMensaje = generarMensajeWhatsApp(orderData, cart, nuevoPedido.total_pedido, nuevoPedido);
-    const url = `https://wa.me/${telefonoNegocio.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(textoMensaje)}`;
+    const enlaces = crearEnlacesWhatsApp(textoMensaje);
+    setWhatsAppPendiente(enlaces);
     setPedidoExitoso(nuevoPedido);
     setMostrarModalWhatsApp(false);
 
-    // Abrir WhatsApp
-    if (whatsappWindow) { whatsappWindow.opener = null; whatsappWindow.location.href = url; }
-    else { setWhatsAppPendiente(url); }
+    // Intentar abrir la app después de registrar; los enlaces de respaldo no crean otro pedido.
+    if (whatsappWindow) {
+      whatsappWindow.opener = null;
+      try { whatsappWindow.location.href = enlaces.aplicacion; }
+      catch { whatsappWindow.close(); }
+    }
   };
 
   const handleCrearPedidoDirecto = async (e: React.FormEvent) => {
@@ -748,18 +752,9 @@ export const Modulo1Carta: React.FC = () => {
               <label className="block text-xs font-semibold text-stone-700 mb-1">
                 WhatsApp de recepción "El rincón de los 3":
               </label>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-stone-500 font-mono bg-stone-100 px-2 py-1.5 rounded-lg border border-stone-200">
-                  +56 9
-                </span>
-                <input
-                  type="text"
-                  value={telefonoNegocio}
-                  onChange={e => setTelefonoNegocio(e.target.value)}
-                  className="flex-1 px-3 py-1.5 text-xs font-mono bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:border-amber-600"
-                  placeholder="56912345678"
-                />
-              </div>
+              <p className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm font-mono text-stone-800">
+                +{TELEFONO_WHATSAPP}
+              </p>
             </div>
 
             {/* Vista previa del mensaje formateado */}
@@ -839,10 +834,16 @@ export const Modulo1Carta: React.FC = () => {
               </div>
             </div>
 
-            {whatsAppPendiente && <a href={whatsAppPendiente} target="_blank" rel="noopener noreferrer" className="block mb-4 rounded-lg bg-green-600 p-3 text-white text-sm">Abrir WhatsApp con mi pedido</a>}
+            {whatsAppPendiente && (
+              <div className="mb-4 space-y-2 rounded-xl border border-green-200 bg-green-50 p-3">
+                <p className="text-xs text-stone-700">Tu pedido ya está registrado. Si WhatsApp no se abrió, elige una opción. El mensaje queda preparado; debes pulsar Enviar en WhatsApp.</p>
+                <a href={whatsAppPendiente.aplicacion} className="block rounded-lg bg-green-600 p-3 text-sm font-semibold text-white">Abrir aplicación WhatsApp</a>
+                <a href={whatsAppPendiente.navegador} target="_blank" rel="noopener noreferrer" className="block rounded-lg border border-green-700 p-2 text-sm text-green-800">Continuar desde el navegador</a>
+              </div>
+            )}
             <div className="flex flex-col sm:flex-row gap-2">
               <button
-                onClick={() => { setPedidoExitoso(null); setWhatsAppPendiente(''); }}
+                onClick={() => { setPedidoExitoso(null); setWhatsAppPendiente(null); }}
                 className="flex-1 py-2.5 px-4 text-xs font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg"
               >
                 Hacer otro pedido
